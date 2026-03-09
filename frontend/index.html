@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deep Search Agent</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+
+  <!-- ===== HEADER ===== -->
+  <header class="app-header">
+    <div class="app-logo">DEEP<span>/</span>SEARCH <span>AGENT</span></div>
+    <div class="header-right">
+      <span id="status-badge" class="status-badge">IDLE</span>
+    </div>
+  </header>
+
+  <!-- ===== MAIN LAYOUT ===== -->
+  <div class="main-layout">
+
+    <!-- ===== LEFT SIDEBAR ===== -->
+    <aside class="panel left-sidebar" id="left-panel">
+
+      <div class="panel-title">⚙ Configuration</div>
+
+      <!-- Model Selector -->
+      <div class="control-group">
+        <div class="control-label">AI Model</div>
+        <div class="selector" id="model-selector">
+          <div class="selector-option selected" data-value="qwen2.5-coder:14b">
+            <span class="opt-dot"></span>
+            Qwen 2.5 — 14B
+          </div>
+          <div class="selector-option" data-value="qwen2.5-coder:7b">
+            <span class="opt-dot"></span>
+            Qwen 2.5 — 7B
+          </div>
+          <div class="selector-option" data-value="deepseek-r1:14b">
+            <span class="opt-dot"></span>
+            DeepSeek — 14B
+          </div>
+        </div>
+      </div>
+
+      <!-- Niche Selector -->
+      <div class="control-group">
+        <div class="control-label">Research Niche</div>
+        <div class="selector" id="niche-selector">
+          <div class="selector-option selected" data-value="General">
+            <span class="opt-dot"></span>
+            General
+          </div>
+          <div class="selector-option" data-value="Medicine">
+            <span class="opt-dot"></span>
+            Medicine
+          </div>
+          <div class="selector-option" data-value="Legal">
+            <span class="opt-dot"></span>
+            Legal
+          </div>
+          <div class="selector-option" data-value="Finance">
+            <span class="opt-dot"></span>
+            Finance
+          </div>
+          <div class="selector-option" data-value="College">
+            <span class="opt-dot"></span>
+            College / Education
+          </div>
+        </div>
+      </div>
+
+      <!-- System Stats -->
+      <div class="divider"></div>
+      <div class="panel-title">◈ System</div>
+      <div class="sys-stats">
+        <div class="sys-stat">
+          <span class="sys-stat-label">BACKEND</span>
+          <span class="sys-stat-value" id="sys-backend">OFFLINE</span>
+        </div>
+        <div class="sys-stat">
+          <span class="sys-stat-label">OLLAMA</span>
+          <span class="sys-stat-value" id="sys-ollama">—</span>
+        </div>
+        <div class="sys-stat">
+          <span class="sys-stat-label">SESSION</span>
+          <span class="sys-stat-value" id="sys-session">—</span>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- ===== CENTER PANEL ===== -->
+    <main class="panel center-panel" id="center-panel">
+
+      <!-- Query Input -->
+      <div class="query-area">
+        <textarea
+          id="query-input"
+          class="query-textarea"
+          placeholder="Enter your research question... (e.g. What are the long-term effects of intermittent fasting on metabolic health?)"
+        ></textarea>
+        <div class="query-controls">
+          <button class="btn-primary" id="btn-start">▶ START RESEARCH</button>
+          <button class="btn-secondary" id="btn-reset">↺ RESET</button>
+          <span class="text-muted font-mono" style="font-size:11px; margin-left:8px;" id="elapsed-display">
+            Elapsed: <span id="elapsed-time">00:00</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- State Machine -->
+      <div class="state-machine-container">
+        <div class="panel-title">◈ Agent State Machine</div>
+        <div class="state-machine" id="state-machine">
+
+          <div class="sm-node idle" id="node-init">
+            <div class="sm-node-box">
+              <span class="sm-node-icon">⬡</span>
+              <span class="sm-node-label">INIT</span>
+            </div>
+          </div>
+
+          <div class="sm-arrow" id="arrow-0">
+            <svg viewBox="0 0 28 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <line class="arrow-line" x1="0" y1="8" x2="22" y2="8"/>
+              <polyline class="arrow-line" points="16,3 22,8 16,13"/>
+            </svg>
+          </div>
+
+          <div class="sm-node idle" id="node-planner">
+            <div class="sm-node-box">
+              <span class="sm-node-icon">◎</span>
+              <span class="sm-node-label">PLANNER</span>
+            </div>
+          </div>
+
+          <div class="sm-arrow" id="arrow-1">
+            <svg viewBox="0 0 28 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <line class="arrow-line" x1="0" y1="8" x2="22" y2="8"/>
+              <polyline class="arrow-line" points="16,3 22,8 16,13"/>
+            </svg>
+          </div>
+
+          <div class="sm-node idle" id="node-searcher">
+            <div class="sm-node-box">
+              <span class="sm-node-icon">⊕</span>
+              <span class="sm-node-label">SEARCHER</span>
+            </div>
+          </div>
+
+          <div class="sm-arrow" id="arrow-2">
+            <svg viewBox="0 0 28 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <line class="arrow-line" x1="0" y1="8" x2="22" y2="8"/>
+              <polyline class="arrow-line" points="16,3 22,8 16,13"/>
+            </svg>
+          </div>
+
+          <div class="sm-node idle" id="node-scraper">
+            <div class="sm-node-box">
+              <span class="sm-node-icon">⊗</span>
+              <span class="sm-node-label">SCRAPER</span>
+            </div>
+          </div>
+
+          <div class="sm-arrow" id="arrow-3">
+            <svg viewBox="0 0 28 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <line class="arrow-line" x1="0" y1="8" x2="22" y2="8"/>
+              <polyline class="arrow-line" points="16,3 22,8 16,13"/>
+            </svg>
+          </div>
+
+          <div class="sm-node idle" id="node-verifier">
+            <div class="sm-node-box">
+              <span class="sm-node-icon">◈</span>
+              <span class="sm-node-label">VERIFIER</span>
+            </div>
+          </div>
+
+          <div class="sm-arrow" id="arrow-4">
+            <svg viewBox="0 0 28 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <line class="arrow-line" x1="0" y1="8" x2="22" y2="8"/>
+              <polyline class="arrow-line" points="16,3 22,8 16,13"/>
+            </svg>
+          </div>
+
+          <div class="sm-node idle" id="node-cop">
+            <div class="sm-node-box">
+              <span class="sm-node-icon">⚡</span>
+              <span class="sm-node-label">TRAFFIC COP</span>
+            </div>
+          </div>
+
+          <div class="sm-arrow" id="arrow-5">
+            <svg viewBox="0 0 28 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <line class="arrow-line" x1="0" y1="8" x2="22" y2="8"/>
+              <polyline class="arrow-line" points="16,3 22,8 16,13"/>
+            </svg>
+          </div>
+
+          <div class="sm-node idle" id="node-reporter">
+            <div class="sm-node-box">
+              <span class="sm-node-icon">✦</span>
+              <span class="sm-node-label">REPORTER</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Log Feed -->
+      <div class="log-section">
+        <div class="log-header">
+          <span class="log-title">▸ Live Activity Log</span>
+          <button class="btn-secondary" id="btn-clear-log" style="padding:3px 10px; font-size:10px;">CLEAR</button>
+        </div>
+        <div class="log-feed" id="log-feed">
+          <div class="log-item log-info">
+            <span class="log-time">--:--:--</span>
+            <span class="log-node">[SYSTEM]</span>
+            <span class="log-msg">Deep Search Agent ready. Enter a query and press START RESEARCH.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Source Cards -->
+      <div class="sources-section">
+        <div class="panel-title" style="margin-bottom:10px;">◈ Discovered Sources</div>
+        <div class="sources-grid" id="sources-grid"></div>
+      </div>
+
+      <!-- Report Section -->
+      <div class="report-section" id="report-section">
+        <div class="panel-title">✦ Generated Report</div>
+        <div class="report-content" id="report-content">
+          <p style="color:var(--text-dim); font-style:italic;">Report will appear here once research is complete...</p>
+        </div>
+
+        <!-- Report Stats -->
+        <div class="report-stats" id="report-stats">
+          <div class="stat-item">
+            <div class="stat-label">Words</div>
+            <div class="stat-value" id="stat-words">0</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">Sources</div>
+            <div class="stat-value" id="stat-sources">0</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">Confidence</div>
+            <div class="stat-value" id="stat-confidence">0%</div>
+          </div>
+        </div>
+
+        <!-- Report Actions -->
+        <div class="report-actions" id="report-actions">
+          <button class="btn-action" id="btn-copy" onclick="Report.copyReport()">
+            ⎘ Copy Report
+          </button>
+          <button class="btn-action" id="btn-export" onclick="Report.exportMarkdown()">
+            ↓ Export .md
+          </button>
+          <button class="btn-action btn-feedback" id="btn-thumbs-up" onclick="Report.sendFeedback(1)">👍</button>
+          <button class="btn-action btn-feedback" id="btn-thumbs-down" onclick="Report.sendFeedback(-1)">👎</button>
+        </div>
+
+      </div>
+
+    </main>
+
+    <!-- ===== RIGHT SIDEBAR ===== -->
+    <aside class="panel right-sidebar" id="right-panel">
+
+      <div class="panel-title">◈ Live Metrics</div>
+
+      <!-- Confidence Arc -->
+      <div class="confidence-section">
+        <div class="confidence-arc-wrapper">
+          <svg class="confidence-arc-svg" viewBox="0 0 130 130">
+            <circle class="arc-bg" cx="65" cy="65" r="54" />
+            <circle id="confidence-arc" cx="65" cy="65" r="54" />
+          </svg>
+          <div class="confidence-center">
+            <span id="confidence-text">0%</span>
+            <span class="confidence-label">Confidence</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Metrics Grid -->
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-label">URLs Found</div>
+          <div class="metric-value" id="sources-found">0</div>
+        </div>
+        <div class="metric-card metric-verified">
+          <div class="metric-label">Verified</div>
+          <div class="metric-value" id="sources-verified">0</div>
+        </div>
+        <div class="metric-card metric-rejected">
+          <div class="metric-label">Rejected</div>
+          <div class="metric-value" id="sources-rejected">0</div>
+        </div>
+        <div class="metric-card metric-loop">
+          <div class="metric-label">Loop #</div>
+          <div class="metric-value" id="loop-count">0</div>
+        </div>
+      </div>
+
+      <!-- Tool Registry -->
+      <div class="divider"></div>
+      <div class="panel-title">⚙ Tool Registry</div>
+      <div class="tool-registry">
+        <div class="tool-item" id="tool-ollama">
+          <span class="tool-name">Qwen / Ollama</span>
+          <span class="tool-count">0</span>
+        </div>
+        <div class="tool-item" id="tool-ddgs">
+          <span class="tool-name">DuckDuckGo</span>
+          <span class="tool-count">0</span>
+        </div>
+        <div class="tool-item" id="tool-crawl">
+          <span class="tool-name">Crawl4AI</span>
+          <span class="tool-count">0</span>
+        </div>
+        <div class="tool-item" id="tool-claude">
+          <span class="tool-name">Claude API</span>
+          <span class="tool-count">0</span>
+        </div>
+        <div class="tool-item" id="tool-chroma">
+          <span class="tool-name">ChromaDB</span>
+          <span class="tool-count">0</span>
+        </div>
+      </div>
+
+    </aside>
+
+  </div><!-- end .main-layout -->
+
+  <!-- ===== SCRIPTS ===== -->
+  <script src="/js/agent.js"></script>
+  <script src="/js/dashboard.js"></script>
+  <script src="/js/report.js"></script>
+
+  <script>
+    // ===== UI INITIALIZATION =====
+    let selectedModel = "qwen2.5-coder:14b";
+    let selectedNiche = "General";
+    let researchActive = false;
+
+    // Model selector
+    document.querySelectorAll("#model-selector .selector-option").forEach((opt) => {
+      opt.addEventListener("click", () => {
+        document.querySelectorAll("#model-selector .selector-option").forEach(o => o.classList.remove("selected"));
+        opt.classList.add("selected");
+        selectedModel = opt.dataset.value;
+        Agent.updateSettings({ model: selectedModel });
+      });
+    });
+
+    // Niche selector
+    document.querySelectorAll("#niche-selector .selector-option").forEach((opt) => {
+      opt.addEventListener("click", () => {
+        document.querySelectorAll("#niche-selector .selector-option").forEach(o => o.classList.remove("selected"));
+        opt.classList.add("selected");
+        selectedNiche = opt.dataset.value;
+      });
+    });
+
+    // Start button
+    document.getElementById("btn-start").addEventListener("click", startResearch);
+
+    // Reset button
+    document.getElementById("btn-reset").addEventListener("click", resetAll);
+
+    // Clear log button
+    document.getElementById("btn-clear-log").addEventListener("click", () => {
+      document.getElementById("log-feed").innerHTML = "";
+    });
+
+    // Enter to submit
+    document.getElementById("query-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && e.ctrlKey) {
+        startResearch();
+      }
+    });
+
+    // ===== AGENT EVENT HANDLERS =====
+
+    Agent.on("log", (data) => {
+      Dashboard.addLog(data);
+    });
+
+    Agent.on("node_activated", (data) => {
+      if (data && data.node) {
+        Dashboard.activateNode(data.node);
+      }
+    });
+
+    Agent.on("source_found", (data) => {
+      if (data && data.sources) {
+        data.sources.forEach((source) => Dashboard.addSourceCard(source));
+      }
+    });
+
+    Agent.on("confidence_update", (data) => {
+      Dashboard.updateConfidence(data);
+    });
+
+    Agent.on("report_chunk", (data) => {
+      if (data && data.chunk) {
+        if (data.index === 0) {
+          Report.init();
+        }
+        Report.appendChunk(data.chunk);
+      }
+    });
+
+    Agent.on("complete", (data) => {
+      researchActive = false;
+      Dashboard.markComplete(data);
+      Report.complete(data);
+      updateButtonState(false);
+      updateSysStatus("connected");
+
+      // If full report came with complete event (no streaming chunks)
+      if (data && data.report && !Report.getReport()) {
+        Report.init();
+        Report.appendChunk(data.report);
+        Report.complete(data);
+      }
+
+      Dashboard.addLog({
+        timestamp: new Date().toISOString(),
+        node: "system",
+        message: "Research complete! Report ready.",
+        type: "success"
+      });
+    });
+
+    Agent.on("error", (data) => {
+      researchActive = false;
+      updateButtonState(false);
+      Dashboard.addLog({
+        timestamp: new Date().toISOString(),
+        node: "system",
+        message: data?.message || "Unknown error occurred",
+        type: "error"
+      });
+    });
+
+    // ===== CONTROL FUNCTIONS =====
+
+    function startResearch() {
+      const query = document.getElementById("query-input").value.trim();
+      if (!query) {
+        alert("Please enter a research question.");
+        return;
+      }
+
+      researchActive = true;
+      updateButtonState(true);
+      Dashboard.init();
+      window._didCopy = false;
+      window._didExport = false;
+
+      // Reset report area
+      document.getElementById("report-content").innerHTML =
+        '<p style="color:var(--text-dim); font-style:italic;">Generating report...</p>';
+      document.getElementById("report-stats").style.display = "none";
+      document.getElementById("report-actions").style.display = "none";
+
+      Agent.startResearch(query, selectedNiche, { model: selectedModel });
+
+      updateSysStatus("connected");
+      document.getElementById("sys-session").textContent =
+        "Loading...";
+
+      // Update session ID once available
+      setTimeout(() => {
+        const sid = Agent.getSessionId();
+        if (sid) {
+          document.getElementById("sys-session").textContent = sid.slice(0, 8) + "...";
+        }
+      }, 500);
+    }
+
+    function resetAll() {
+      researchActive = false;
+      Agent.resetAgent();
+      Dashboard.resetAll();
+
+      document.getElementById("query-input").value = "";
+      document.getElementById("report-content").innerHTML =
+        '<p style="color:var(--text-dim); font-style:italic;">Report will appear here once research is complete...</p>';
+      document.getElementById("report-stats").style.display = "none";
+      document.getElementById("report-actions").style.display = "none";
+      document.getElementById("log-feed").innerHTML = "";
+      document.getElementById("sources-grid").innerHTML = "";
+      document.getElementById("elapsed-time").textContent = "00:00";
+      document.getElementById("status-badge").textContent = "IDLE";
+      document.getElementById("status-badge").className = "status-badge";
+      document.getElementById("sys-session").textContent = "—";
+
+      updateButtonState(false);
+    }
+
+    function updateButtonState(active) {
+      const btn = document.getElementById("btn-start");
+      btn.disabled = active;
+      btn.textContent = active ? "⏳ RESEARCHING..." : "▶ START RESEARCH";
+    }
+
+    function updateSysStatus(status) {
+      const el = document.getElementById("sys-backend");
+      if (status === "connected") {
+        el.textContent = "ONLINE";
+        el.style.color = "var(--success)";
+      } else {
+        el.textContent = "OFFLINE";
+        el.style.color = "var(--error)";
+      }
+    }
+
+    // Check backend health on load
+    fetch("/")
+      .then(() => updateSysStatus("connected"))
+      .catch(() => updateSysStatus("offline"));
+  </script>
+
+</body>
+</html>
